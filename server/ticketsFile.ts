@@ -32,7 +32,8 @@ function readBody(req: IncomingMessage, then: (body: string) => void, res: Serve
  */
 export function ticketsFile(root: string): Plugin {
   const dataDir = path.join(root, "data");
-  const file = path.join(dataDir, "tickets.json");
+  // TICKETS_FILE lets the end-to-end tests use their own copy and leave the real data alone.
+  const file = process.env.TICKETS_FILE ? path.resolve(root, process.env.TICKETS_FILE) : path.join(dataDir, "tickets.json");
   const seedFile = path.join(dataDir, "seed.json");
 
   function ensureFile() {
@@ -49,6 +50,7 @@ export function ticketsFile(root: string): Plugin {
       updatedAt: move(t.updatedAt),
       statusHistory: t.statusHistory.map((h: any) => ({ ...h, at: move(h.at) })),
     }));
+    fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, JSON.stringify(tickets, null, 2));
   }
 

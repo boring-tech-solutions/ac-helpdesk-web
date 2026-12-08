@@ -7,9 +7,10 @@
     "jsx": "react-jsx",
     "strict": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "isolatedModules": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["src", "vite.config.ts", "server"]
+  "include": ["src", "vite.config.ts", "server", "tests", "playwright.config.ts"]
 }

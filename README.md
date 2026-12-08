@@ -51,6 +51,23 @@ development server (`server/ticketsFile.ts`), not a production backend.
   a trackpad or a touch screen.
 - **Download report** downloads every ticket as a CSV file.
 
+## Tests
+
+End-to-end tests drive the real app in Chromium, Firefox and WebKit (Safari's engine) with
+[Playwright](https://playwright.dev).
+
+```sh
+npx playwright install   # once: downloads the three browsers
+npm test                 # run every test in every browser
+npm run test:ui          # watch and debug tests in Playwright's UI
+npx playwright test --project=chromium   # one browser only
+```
+
+- The tests start their own copy of the app on port 5199, so they can run while `npm run dev` is open.
+- They use their own data file (`.e2e/tickets.json`), reset to the sample data before every test.
+  **Your `data/tickets.json` is never touched.**
+- When a test fails, `npm run test:report` and the trace in `test-results/` show what happened, step by step.
+
 ## Not for real use yet
 
 There is no sign-in: anyone who can open the dashboard can see every ticket. Use it to demo the
