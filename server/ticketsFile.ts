@@ -1,0 +1,122 @@
+import fs from "node:fs";
+import path from "node:path";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import type { Plugin } from "vite";
+
+const TYPES = ["Device request", "Tech support", "Program enquiry"];
+const STATUSES = ["New", "To do", "Reviewed", "Gone to AI", "Gone to Best Buy", "Closed"];
+
+/** Collects a request body; any error thrown by `then` becomes a 400. */
+function readBody(req: IncomingMessage, then: (body: string) => void, res: ServerResponse) {
+  let body = "";
+  req.on("data", (chunk) => (body += chunk));
+  req.on("end", () => {
+    try {
+      then(body);
+    } catch (e) {
+      res.statusCode = 400;
+      res.end(e instanceof Error ? e.message : String(e));
+    }
+  });
+}
+
+/**
+ * The only server code in the MVP: a Vite dev-server middleware that keeps
+ * every ticket in one JSON file. GET returns them all, POST adds one, and
+ * PATCH changes one ticket's status. Nothing ever rewrites the list from a
+ * browser's copy, so changes from different tabs can't overwrite each other.
+ *
+ * On first run the file is created from data/seed.json, with every timestamp
+ * shifted so the seed looks as fresh today as on the day it was generated.
+ */
+export function ticketsFile(root: string): Plugin {
+  const dataDir = path.join(root, "data");
+  const file = path.join(dataDir, "tickets.json");
+  const seedFile = path.join(dataDir, "seed.json");
+
+  function ensureFile() {
+    if (fs.existsSync(file)) return;
+    const seed = JSON.parse(fs.readFileSync(seedFile, "utf8")) as {
+      generatedAt: string;
+      tickets: Record<string, unknown>[];
+    };
+    const shift = Date.now() - Date.parse(seed.generatedAt);
+    const move = (iso: string) => new Date(Date.parse(iso) + shift).toISOString();
+    const tickets = seed.tickets.map((t: any) => ({
+      ...t,
+      createdAt: move(t.createdAt),
+      updatedAt: move(t.updatedAt),
+      statusHistory: t.statusHistory.map((h: any) => ({ ...h, at: move(h.at) })),
+    }));
+    fs.writeFileSync(file, JSON.stringify(tickets, null, 2));
+  }
+
+  function write(tickets: unknown[]) {
+    // Write to a temp file first so a crash never leaves half a file.
+    fs.writeFileSync(file + ".tmp", JSON.stringify(tickets, null, 2));
+    fs.renameSync(file + ".tmp", file);
+  }
+
+  return {
+    name: "tickets-file",
+    configureServer(server) {
+      server.middlewares.use("/api/tickets", (req, res) => {
+        try {
+          ensureFile();
+          if (req.method === "GET") {
+            res.setHeader("Content-Type", "application/json");
+            res.end(fs.readFileSync(file, "utf8"));
+            return;
+          }
+          if (req.method === "POST") {
+            readBody(req, (body) => {
+              const input = JSON.parse(body);
+              const str = (k: string) => (typeof input[k] === "string" ? input[k].trim() : "");
+              if (!str("name") || !str("email") || !TYPES.includes(str("type"))) {
+                throw new Error("Name, email and a valid type are required");
+              }
+              const tickets = JSON.parse(fs.readFileSync(file, "utf8")) as { id: string }[];
+              const next = Math.max(1000, ...tickets.map((t) => Number(t.id.slice(3)) || 0)) + 1;
+              const at = new Date().toISOString();
+              const ticket = {
+                id: `AC-${next}`, name: str("name"), email: str("email"), type: str("type"),
+                description: str("description"), status: "New", createdAt: at, updatedAt: at,
+                statusHistory: [{ status: "New", at }],
+              };
+              write([ticket, ...tickets]);
+              res.statusCode = 201;
+              res.setHeader("Content-Type", "application/json");
+              res.end(JSON.stringify(ticket));
+            }, res);
+            return;
+          }
+          // PATCH /api/tickets/AC-1061 { status }: change one ticket, so a dashboard tab that
+          // loaded earlier can never overwrite tickets added since (for example from the form).
+          if (req.method === "PATCH") {
+            readBody(req, (body) => {
+              const id = decodeURIComponent((req.url ?? "").replace(/^\//, ""));
+              const { status } = JSON.parse(body);
+              if (!STATUSES.includes(status)) throw new Error("Unknown status");
+              const tickets = JSON.parse(fs.readFileSync(file, "utf8")) as any[];
+              const ticket = tickets.find((t) => t.id === id);
+              if (!ticket) { res.statusCode = 404; res.end("No such ticket"); return; }
+              if (ticket.status !== status) {
+                const at = new Date().toISOString();
+                Object.assign(ticket, { status, updatedAt: at, statusHistory: [...ticket.statusHistory, { status, at }] });
+                write(tickets);
+              }
+              res.setHeader("Content-Type", "application/json");
+              res.end(JSON.stringify(ticket));
+            }, res);
+            return;
+          }
+          res.statusCode = 405;
+          res.end();
+        } catch (e) {
+          res.statusCode = 500;
+          res.end(String(e));
+        }
+      });
+    },
+  };
+}

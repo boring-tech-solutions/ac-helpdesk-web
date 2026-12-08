@@ -1,0 +1,4 @@
+node_modules
+dist
+# Live data: holds real people's names and emails. Created from data/seed.json.
+data/tickets.json
