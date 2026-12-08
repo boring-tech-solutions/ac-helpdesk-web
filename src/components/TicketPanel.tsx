@@ -1,10 +1,10 @@
 import { useEffect } from "react";
-import { STATUSES, type Status, type Ticket } from "../types";
+import { PRIORITIES, STATUSES, type Priority, type Status, type Ticket } from "../types";
 import { dateTime } from "../format";
 import { Pill } from "./Pill";
 
-export function TicketPanel({ ticket, onClose, onStatus }: {
-  ticket: Ticket; onClose: () => void; onStatus: (s: Status) => void;
+export function TicketPanel({ ticket, onClose, onStatus, onPriority }: {
+  ticket: Ticket; onClose: () => void; onStatus: (s: Status) => void; onPriority: (p: Priority) => void;
 }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -22,12 +22,20 @@ export function TicketPanel({ ticket, onClose, onStatus }: {
         <h2>{ticket.name}</h2>
         <p className="muted">{ticket.type}</p>
 
-        <label className="field">
-          <span>Status</span>
-          <select value={ticket.status} onChange={(e) => onStatus(e.target.value as Status)}>
-            {STATUSES.map((s) => <option key={s}>{s}</option>)}
-          </select>
-        </label>
+        <div className="field-row">
+          <label className="field">
+            <span>Status</span>
+            <select value={ticket.status} onChange={(e) => onStatus(e.target.value as Status)}>
+              {STATUSES.map((s) => <option key={s}>{s}</option>)}
+            </select>
+          </label>
+          <label className="field">
+            <span>Priority</span>
+            <select value={ticket.priority} onChange={(e) => onPriority(e.target.value as Priority)}>
+              {PRIORITIES.map((p) => <option key={p}>{p}</option>)}
+            </select>
+          </label>
+        </div>
 
         <dl className="details">
           <dt>Email</dt><dd><a href={`mailto:${ticket.email}`}>{ticket.email}</a></dd>

@@ -1,6 +1,6 @@
 import type { Ticket } from "../types";
 import { ago, day } from "../format";
-import { Pill } from "./Pill";
+import { Pill, PriorityTag } from "./Pill";
 
 export function TicketTable({ tickets, onOpen, variant = "plain", relative = false }: {
   tickets: Ticket[]; onOpen: (id: string) => void; variant?: "plain" | "soft"; relative?: boolean;
@@ -8,7 +8,7 @@ export function TicketTable({ tickets, onOpen, variant = "plain", relative = fal
   return (
     <table className={`tickets tickets--${variant}`}>
       <thead>
-        <tr><th>ID</th><th>Name</th><th>Type</th><th>Status</th><th>Updated</th></tr>
+        <tr><th>ID</th><th>Name</th><th>Type</th><th>Priority</th><th>Status</th><th>Updated</th></tr>
       </thead>
       <tbody>
         {tickets.map((t) => (
@@ -17,11 +17,12 @@ export function TicketTable({ tickets, onOpen, variant = "plain", relative = fal
             <td className="mono">{t.id}</td>
             <td className="strong">{t.name}</td>
             <td className="muted">{t.type}</td>
+            <td><PriorityTag priority={t.priority} /></td>
             <td><Pill status={t.status} /></td>
             <td className="muted">{relative ? ago(t.updatedAt) : day(t.updatedAt)}</td>
           </tr>
         ))}
-        {!tickets.length && <tr><td colSpan={5} className="empty">No tickets here.</td></tr>}
+        {!tickets.length && <tr><td colSpan={6} className="empty">No tickets here.</td></tr>}
       </tbody>
     </table>
   );

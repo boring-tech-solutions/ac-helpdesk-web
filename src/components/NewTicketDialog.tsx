@@ -1,11 +1,11 @@
 import { useState } from "react";
-import { TYPES, type TicketType } from "../types";
+import { PRIORITIES, TYPES, type Priority, type TicketType } from "../types";
 
 export function NewTicketDialog({ onCancel, onCreate }: {
   onCancel: () => void;
-  onCreate: (t: { name: string; email: string; type: TicketType; description: string }) => Promise<void>;
+  onCreate: (t: { name: string; email: string; type: TicketType; description: string; priority: Priority }) => Promise<void>;
 }) {
-  const [form, setForm] = useState({ name: "", email: "", type: TYPES[0] as TicketType, description: "" });
+  const [form, setForm] = useState({ name: "", email: "", type: TYPES[0] as TicketType, priority: "Normal" as Priority, description: "" });
   const [error, setError] = useState<string | null>(null);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setForm({ ...form, [k]: e.target.value });
@@ -23,6 +23,9 @@ export function NewTicketDialog({ onCancel, onCreate }: {
         <label className="field"><span>Email</span><input required type="email" value={form.email} onChange={set("email")} /></label>
         <label className="field"><span>Type</span>
           <select value={form.type} onChange={set("type")}>{TYPES.map((t) => <option key={t}>{t}</option>)}</select>
+        </label>
+        <label className="field"><span>Priority</span>
+          <select value={form.priority} onChange={set("priority")}>{PRIORITIES.map((p) => <option key={p}>{p}</option>)}</select>
         </label>
         <label className="field"><span>Description</span><textarea rows={4} value={form.description} onChange={set("description")} /></label>
         {error && <p className="form-error" role="alert">{error}</p>}

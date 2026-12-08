@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { TYPES, type Ticket, type TicketType } from "../types";
 import { submitTicket } from "../store";
+import { Logo } from "../components/Logo";
 
 const empty = { name: "", email: "", type: TYPES[0] as TicketType, description: "" };
 
@@ -30,7 +31,7 @@ export function PublicForm() {
   return (
     <div className="public">
       <div className="public-card card">
-        <div className="logo-text public-logo">Africa <b>Centre</b></div>
+        <div className="public-logo"><Logo height={52} /></div>
         {sent ? (
           <div className="public-done">
             <h1>Thank you, we've got it</h1>

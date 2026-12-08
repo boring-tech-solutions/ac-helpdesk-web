@@ -1,15 +1,18 @@
 import { useState } from "react";
-import { IN_PROGRESS_STATUSES, type Status, type Ticket } from "../types";
-import { avgDaysToReview, countByStatus, isInProgress, newestCreatedFirst, newestFirst, newThisWeek, receivedPerWeek } from "../stats";
+import { IN_PROGRESS_STATUSES, type SortBy, type Status, type Ticket } from "../types";
+import { avgDaysToReview, countByStatus, isInProgress, newestCreatedFirst, newThisWeek, receivedPerWeek, sortTickets } from "../stats";
 import { ago } from "../format";
 import { MiniBars, StackedBar } from "../components/Charts";
 import { TicketTable } from "../components/TicketTable";
+import { PriorityTag, SortSwitch } from "../components/Pill";
 
 /** Layout 1a: KPI row + split lists. */
-export function Overview({ tickets, onOpen }: { tickets: Ticket[]; onOpen: (id: string) => void }) {
+export function Overview({ tickets, onOpen, sort, onSort }: {
+  tickets: Ticket[]; onOpen: (id: string) => void; sort: SortBy; onSort: (s: SortBy) => void;
+}) {
   const [filter, setFilter] = useState<Status | "All">("All");
-  const fresh = tickets.filter((t) => t.status === "New").sort(newestCreatedFirst);
-  const inProgress = tickets.filter(isInProgress).sort(newestFirst);
+  const fresh = sortTickets(tickets.filter((t) => t.status === "New"), sort, newestCreatedFirst);
+  const inProgress = sortTickets(tickets.filter(isInProgress), sort);
   const avg = avgDaysToReview(tickets);
   const shown = filter === "All" ? inProgress : inProgress.filter((t) => t.status === filter);
 
@@ -17,7 +20,10 @@ export function Overview({ tickets, onOpen }: { tickets: Ticket[]; onOpen: (id: 
     <main className="page">
       <div className="page-title">
         <h1>Tickets</h1>
-        <span className="muted">Last 12 weeks</span>
+        <div className="title-tools">
+          <SortSwitch value={sort} onChange={onSort} />
+          <span className="muted">Last 12 weeks</span>
+        </div>
       </div>
 
       <section className="kpis">
@@ -52,7 +58,7 @@ export function Overview({ tickets, onOpen }: { tickets: Ticket[]; onOpen: (id: 
               <li key={t.id}>
                 <button onClick={() => onOpen(t.id)}>
                   <span className="new-top"><span className="strong">{t.name}</span><span className="muted small">{ago(t.createdAt)}</span></span>
-                  <span className="small"><span className="mono">{t.id}</span> <span className="muted">{t.type}</span></span>
+                  <span className="new-bottom small"><span><span className="mono">{t.id}</span> <span className="muted">{t.type}</span></span><PriorityTag priority={t.priority} /></span>
                 </button>
               </li>
             ))}

@@ -30,6 +30,9 @@ const descriptions = {
 };
 const email = (name) => name.toLowerCase().replace(/[^a-z ]/g, "").replace(" ", ".") + "@example.com";
 
+// Priorities for the open sample tickets, so "Sort by priority" has something to show.
+const PRIORITY = { 1062: "Urgent", 1061: "High", 1058: "Low", 1056: "High", 1055: "Urgent", 1051: "Low", 1049: "High", 1047: "Urgent", 1044: "Low" };
+
 function ticket(id, name, type, path, createdAt, updatedAt) {
   // Spread the status changes evenly between creation and the last update.
   const statusHistory = path.map((status, i) => ({
@@ -38,7 +41,7 @@ function ticket(id, name, type, path, createdAt, updatedAt) {
   }));
   return {
     id, name, email: email(name), type, description: pick(descriptions[type]),
-    status: path.at(-1), createdAt: iso(createdAt), updatedAt: iso(updatedAt), statusHistory,
+    status: path.at(-1), priority: PRIORITY[id.slice(3)] ?? "Normal", createdAt: iso(createdAt), updatedAt: iso(updatedAt), statusHistory,
   };
 }
 
@@ -46,7 +49,6 @@ const PATHS = {
   New: ["New"],
   "To do": ["New", "To do"],
   Reviewed: ["New", "To do", "Reviewed"],
-  "Gone to AI": ["New", "To do", "Reviewed", "Gone to AI"],
   "Gone to Best Buy": ["New", "To do", "Reviewed", "Gone to Best Buy"],
 };
 
@@ -61,11 +63,11 @@ const open = [
   [1056, "Samuel Tesfaye", "Device request", "To do", 3 * D, 2 * H],
   [1055, "Ngozi Eze", "Tech support", "Reviewed", 3.5 * D, 3 * H],
   [1054, "Abdoulaye Diallo", "Device request", "Gone to Best Buy", 5 * D, 5 * H],
-  [1052, "Lindiwe Dlamini", "Program enquiry", "Gone to AI", 6 * D, 27 * H],
+  [1052, "Lindiwe Dlamini", "Program enquiry", "Reviewed", 6 * D, 27 * H],
   [1051, "Chidi Nwosu", "Device request", "To do", 6.5 * D, 29 * H],
   [1049, "Aisha Kamara", "Tech support", "Reviewed", 7 * D, 4 * D],
   [1047, "Joseph Mwangi", "Device request", "Gone to Best Buy", 9 * D, 4 * D + 2 * H],
-  [1046, "Halima Yusuf", "Device request", "Gone to AI", 9.5 * D, 5 * D],
+  [1046, "Halima Yusuf", "Device request", "Reviewed", 9.5 * D, 5 * D],
   [1044, "Kofi Asante", "Tech support", "Reviewed", 10 * D, 6 * D],
   [1043, "Zainab Sesay", "Device request", "To do", 11 * D, 6 * D + 3 * H],
 ].map(([id, name, type, status, c, u]) => ticket(`AC-${id}`, name, type, PATHS[status], now - c, now - u));
@@ -86,7 +88,7 @@ perWeek.forEach((count, i) => {
     const type = pick(Object.keys(descriptions));
     const reviewed = created + (0.5 + rand() * 2.6) * D;
     const toPartner = type === "Device request" && rand() < 0.6;
-    const path = ["New", "To do", "Reviewed", ...(toPartner ? [pick(["Gone to AI", "Gone to Best Buy"])] : []), "Closed"];
+    const path = ["New", "To do", "Reviewed", ...(toPartner ? ["Gone to Best Buy"] : []), "Closed"];
     const end = Math.min(now - 30 * MIN, reviewed + (toPartner ? 3 + rand() * 4 : 0.5 + rand()) * D);
     if (end <= created) continue;
     const t = ticket("", `${pick(first)} ${pick(last)}`, type, path, created, end);

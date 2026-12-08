@@ -1,16 +1,18 @@
 import { useState } from "react";
-import type { Ticket } from "../types";
-import { avgDaysToReview, countByStatus, isInProgress, isOpen, newestFirst, receivedPerWeek, sentToPartnersShare } from "../stats";
+import type { SortBy, Ticket } from "../types";
+import { avgDaysToReview, countByStatus, isInProgress, isOpen, receivedPerWeek, sentToPartnersShare, sortTickets } from "../stats";
 import { Donut, MiniBars } from "../components/Charts";
-import { Swatch } from "../components/Pill";
+import { SortSwitch, Swatch } from "../components/Pill";
 import { TicketTable } from "../components/TicketTable";
 
 /** Layout 1c: stats rail + tabbed table. */
-export function TableView({ tickets, onOpen }: { tickets: Ticket[]; onOpen: (id: string) => void }) {
+export function TableView({ tickets, onOpen, sort, onSort }: {
+  tickets: Ticket[]; onOpen: (id: string) => void; sort: SortBy; onSort: (s: SortBy) => void;
+}) {
   const [tab, setTab] = useState<"new" | "progress">("new");
   const counts = countByStatus(tickets);
-  const fresh = tickets.filter((t) => t.status === "New").sort(newestFirst);
-  const inProgress = tickets.filter(isInProgress).sort(newestFirst);
+  const fresh = sortTickets(tickets.filter((t) => t.status === "New"), sort);
+  const inProgress = sortTickets(tickets.filter(isInProgress), sort);
   const avg = avgDaysToReview(tickets);
   const share = sentToPartnersShare(tickets);
 
@@ -45,7 +47,7 @@ export function TableView({ tickets, onOpen }: { tickets: Ticket[]; onOpen: (id:
               Tickets in progress <span className="badge">{inProgress.length}</span>
             </button>
           </div>
-          <span className="muted small">Sorted by most recent</span>
+          <SortSwitch value={sort} onChange={onSort} />
         </div>
         <TicketTable tickets={tab === "new" ? fresh : inProgress} onOpen={onOpen} variant="soft" relative={tab === "new"} />
       </section>

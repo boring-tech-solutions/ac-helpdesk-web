@@ -37,8 +37,12 @@ development server (`server/ticketsFile.ts`), not a production backend.
 
 ## What's in the MVP
 
-- Statuses: New, To do, Reviewed, Gone to AI, Gone to Best Buy, plus **Closed**, which removes a
-  ticket from the boards and lists but still counts it in the weekly charts.
+- Statuses: New, To do, Reviewed, Gone to Best Buy, plus **Closed**, which removes a ticket from
+  the boards and lists but still counts it in the weekly charts.
+- Priorities: Urgent, High, Normal, Low. New tickets start at Normal; change it in the ticket panel
+  or when adding a ticket with **+ New ticket**. The public form can't set a priority.
+- **Sort: Newest / Priority** on every layout. Priority puts Urgent first, then newest within each
+  priority. The choice is remembered and applies to all three layouts.
 - Clicking any ticket opens a side panel with its details, status history and a status control.
 - **Send form link** copies the link to the request form (`/submit`). Anyone who opens it can send a
   request, which arrives as a New ticket. The form never shows anyone else's tickets.
@@ -54,4 +58,5 @@ design, not to collect real requests on the open internet.
 
 ## Logo
 
-Put the Africa Centre logo at `public/logo.png` and it replaces the text logo in the header.
+The Africa Centre logo is `public/logo.png`, shown in the header and on the request form.
+Replace that file to change it; if it's missing, the name is shown as text instead.

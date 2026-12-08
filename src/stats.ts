@@ -1,4 +1,4 @@
-import { IN_PROGRESS_STATUSES, OPEN_STATUSES, PARTNER_STATUSES, type Status, type Ticket } from "./types";
+import { IN_PROGRESS_STATUSES, OPEN_STATUSES, PARTNER_STATUSES, PRIORITY_RANK, type SortBy, type Status, type Ticket } from "./types";
 
 const DAY = 24 * 60 * 60 * 1000;
 const WEEK = 7 * DAY;
@@ -36,7 +36,7 @@ export function avgDaysToReview(tickets: Ticket[], now = Date.now()): number | n
   return days.length ? days.reduce((a, b) => a + b, 0) / days.length : null;
 }
 
-/** Share of in-progress tickets that are with a partner (Gone to AI or Gone to Best Buy). */
+/** Share of in-progress tickets that are with a partner (Gone to Best Buy). */
 export function sentToPartnersShare(tickets: Ticket[]): number | null {
   const inProgress = tickets.filter(isInProgress);
   if (!inProgress.length) return null;
@@ -45,3 +45,12 @@ export function sentToPartnersShare(tickets: Ticket[]): number | null {
 
 export const newestFirst = (a: Ticket, b: Ticket) => b.updatedAt.localeCompare(a.updatedAt);
 export const newestCreatedFirst = (a: Ticket, b: Ticket) => b.createdAt.localeCompare(a.createdAt);
+
+/**
+ * Sorts a list for display. "priority" puts Urgent first and breaks ties by the
+ * list's own newest-first order (by creation for New tickets, by update otherwise).
+ */
+export function sortTickets(tickets: Ticket[], by: SortBy, newest = newestFirst): Ticket[] {
+  return [...tickets].sort((a, b) =>
+    by === "priority" ? PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] || newest(a, b) : newest(a, b));
+}

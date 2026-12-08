@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { OPEN_STATUSES, STATUS_COLOR, type Status, type Ticket } from "../types";
-import { countByStatus, newestCreatedFirst, newestFirst, receivedPerWeek } from "../stats";
+import { OPEN_STATUSES, STATUS_COLOR, type SortBy, type Status, type Ticket } from "../types";
+import { countByStatus, newestCreatedFirst, newestFirst, receivedPerWeek, sortTickets } from "../stats";
 import { ago, day } from "../format";
 import { LabelledBars, StackedBar } from "../components/Charts";
-import { Swatch } from "../components/Pill";
+import { PriorityTag, SortSwitch, Swatch } from "../components/Pill";
 
 type Drag = {
   ticket: Ticket;
@@ -25,8 +25,9 @@ const columnAt = (x: number, y: number) =>
  * Uses pointer events rather than the browser's drag-and-drop, so it works the
  * same with a mouse, a trackpad or a finger, in every browser.
  */
-export function Board({ tickets, onOpen, onStatus }: {
+export function Board({ tickets, onOpen, onStatus, sort, onSort }: {
   tickets: Ticket[]; onOpen: (id: string) => void; onStatus: (id: string, s: Status) => void;
+  sort: SortBy; onSort: (s: SortBy) => void;
 }) {
   const [drag, setDrag] = useState<Drag | null>(null);
   const suppressClick = useRef(false);
@@ -83,7 +84,7 @@ export function Board({ tickets, onOpen, onStatus }: {
 
   const card = (t: Ticket, status: Status) => (
     <>
-      <span className="mono small">{t.id}</span>
+      <span className="ticket-card-top"><span className="mono small">{t.id}</span><PriorityTag priority={t.priority} /></span>
       <span className="strong">{t.name}</span>
       <span className="ticket-card-foot small muted">
         <span>{t.type}</span><span>{status === "New" ? ago(t.createdAt) : day(t.updatedAt)}</span>
@@ -109,11 +110,14 @@ export function Board({ tickets, onOpen, onStatus }: {
         </div>
       </section>
 
-      <p className="board-hint muted small">Drag a card to another column to change its status.</p>
+      <div className="board-hint">
+        <span className="muted small">Drag a card to another column to change its status.</span>
+        <SortSwitch value={sort} onChange={onSort} />
+      </div>
       <section className="board">
         {OPEN_STATUSES.map((status) => {
-          const col = tickets.filter((t) => t.status === status)
-            .sort(status === "New" ? newestCreatedFirst : newestFirst);
+          const col = sortTickets(tickets.filter((t) => t.status === status), sort,
+            status === "New" ? newestCreatedFirst : newestFirst);
           const isTarget = drag?.moving && drag.over === status && drag.ticket.status !== status;
           return (
             <div key={status} data-status={status} className={`column ${isTarget ? "column--over" : ""}`}

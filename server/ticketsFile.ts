@@ -4,7 +4,8 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { Plugin } from "vite";
 
 const TYPES = ["Device request", "Tech support", "Program enquiry"];
-const STATUSES = ["New", "To do", "Reviewed", "Gone to AI", "Gone to Best Buy", "Closed"];
+const STATUSES = ["New", "To do", "Reviewed", "Gone to Best Buy", "Closed"];
+const PRIORITIES = ["Urgent", "High", "Normal", "Low"];
 
 /** Collects a request body; any error thrown by `then` becomes a 400. */
 function readBody(req: IncomingMessage, then: (body: string) => void, res: ServerResponse) {
@@ -80,7 +81,9 @@ export function ticketsFile(root: string): Plugin {
               const at = new Date().toISOString();
               const ticket = {
                 id: `AC-${next}`, name: str("name"), email: str("email"), type: str("type"),
-                description: str("description"), status: "New", createdAt: at, updatedAt: at,
+                description: str("description"), status: "New",
+                priority: PRIORITIES.includes(str("priority")) ? str("priority") : "Normal",
+                createdAt: at, updatedAt: at,
                 statusHistory: [{ status: "New", at }],
               };
               write([ticket, ...tickets]);
@@ -90,19 +93,29 @@ export function ticketsFile(root: string): Plugin {
             }, res);
             return;
           }
-          // PATCH /api/tickets/AC-1061 { status }: change one ticket, so a dashboard tab that
+          // PATCH /api/tickets/AC-1061 { status?, priority? }: change one ticket, so a dashboard tab that
           // loaded earlier can never overwrite tickets added since (for example from the form).
           if (req.method === "PATCH") {
             readBody(req, (body) => {
               const id = decodeURIComponent((req.url ?? "").replace(/^\//, ""));
-              const { status } = JSON.parse(body);
-              if (!STATUSES.includes(status)) throw new Error("Unknown status");
+              const { status, priority } = JSON.parse(body);
+              if (status !== undefined && !STATUSES.includes(status)) throw new Error("Unknown status");
+              if (priority !== undefined && !PRIORITIES.includes(priority)) throw new Error("Unknown priority");
               const tickets = JSON.parse(fs.readFileSync(file, "utf8")) as any[];
               const ticket = tickets.find((t) => t.id === id);
               if (!ticket) { res.statusCode = 404; res.end("No such ticket"); return; }
-              if (ticket.status !== status) {
-                const at = new Date().toISOString();
-                Object.assign(ticket, { status, updatedAt: at, statusHistory: [...ticket.statusHistory, { status, at }] });
+              const at = new Date().toISOString();
+              let changed = false;
+              if (status !== undefined && ticket.status !== status) {
+                Object.assign(ticket, { status, statusHistory: [...ticket.statusHistory, { status, at }] });
+                changed = true;
+              }
+              if (priority !== undefined && ticket.priority !== priority) {
+                ticket.priority = priority;
+                changed = true;
+              }
+              if (changed) {
+                ticket.updatedAt = at;
                 write(tickets);
               }
               res.setHeader("Content-Type", "application/json");
