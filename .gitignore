@@ -6,3 +6,6 @@ data/tickets.json
 .e2e
 test-results
 playwright-report
+
+# Deployment secrets
+.env

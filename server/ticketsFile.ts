@@ -22,7 +22,7 @@ function readBody(req: IncomingMessage, then: (body: string) => void, res: Serve
 }
 
 /**
- * The only server code in the MVP: a Vite dev-server middleware that keeps
+ * The ticket API: a plain Node request handler (used by the Vite dev server and by server/index.ts) that keeps
  * every ticket in one JSON file. GET returns them all, POST adds one, and
  * PATCH changes one ticket's status. Nothing ever rewrites the list from a
  * browser's copy, so changes from different tabs can't overwrite each other.
@@ -30,7 +30,7 @@ function readBody(req: IncomingMessage, then: (body: string) => void, res: Serve
  * On first run the file is created from data/seed.json, with every timestamp
  * shifted so the seed looks as fresh today as on the day it was generated.
  */
-export function ticketsFile(root: string): Plugin {
+export function ticketsHandler(root: string) {
   const dataDir = path.join(root, "data");
   // TICKETS_FILE lets the end-to-end tests use their own copy and leave the real data alone.
   const file = process.env.TICKETS_FILE ? path.resolve(root, process.env.TICKETS_FILE) : path.join(dataDir, "tickets.json");
@@ -60,10 +60,8 @@ export function ticketsFile(root: string): Plugin {
     fs.renameSync(file + ".tmp", file);
   }
 
-  return {
-    name: "tickets-file",
-    configureServer(server) {
-      server.middlewares.use("/api/tickets", (req, res) => {
+  // `req.url` is relative to /api/tickets (the Vite middleware strips the prefix; server/index.ts does too).
+  return (req: IncomingMessage, res: ServerResponse) => {
         try {
           ensureFile();
           if (req.method === "GET") {
@@ -131,7 +129,16 @@ export function ticketsFile(root: string): Plugin {
           res.statusCode = 500;
           res.end(String(e));
         }
-      });
+  };
+}
+
+/** Vite dev server: the same handler, mounted at /api/tickets. */
+export function ticketsFile(root: string): Plugin {
+  const handler = ticketsHandler(root);
+  return {
+    name: "tickets-file",
+    configureServer(server) {
+      server.middlewares.use("/api/tickets", handler);
     },
   };
 }

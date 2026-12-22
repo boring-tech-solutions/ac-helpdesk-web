@@ -77,3 +77,17 @@ design, not to collect real requests on the open internet.
 
 The Africa Centre logo is `public/logo.png`, shown in the header and on the request form.
 Replace that file to change it; if it's missing, the name is shown as text instead.
+
+## Deploying (DigitalOcean Droplet)
+
+The app is one Node server (`server/index.ts`) that serves the built site and `/api/tickets`, storing tickets in a JSON file on a Docker volume. The dashboard needs the password; the request form at `/submit` stays public.
+
+1. Create a Droplet (Ubuntu, Docker image from the Marketplace, smallest size is enough).
+2. Point `portf.tech` at it: an **A record** for `@` to the Droplet's IP (add `www` too if you want it).
+3. On the Droplet: `git clone https://github.com/marwasabon/ac-helpdesk-web && cd ac-helpdesk-web`
+4. `cp .env.example .env`, then edit `.env` and set a long random `DASHBOARD_PASSWORD`.
+5. `docker compose up -d --build`. Caddy fetches the HTTPS certificate on its own once DNS resolves.
+
+Update later with `git pull && docker compose up -d --build`. Tickets live in the `tickets` volume and survive rebuilds. Back them up with `docker compose cp app:/data/tickets.json .`.
+
+Locally: `npm run build`, then `DASHBOARD_PASSWORD=... npm start`.
