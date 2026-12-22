@@ -11,6 +11,7 @@ import { ticketsHandler } from "./ticketsFile.ts";
  *   PORT                 port to listen on (default 3000)
  *   DASHBOARD_PASSWORD   required. Protects the dashboard and reading/changing tickets.
  *   DASHBOARD_USER       sign-in name for the dashboard (default "admin")
+ *   SEED_DATA            "true" fills an empty ticket list with sample tickets (default: start empty)
  *   TICKETS_FILE         where tickets are stored (default data/tickets.json); keep it on a persistent disk
  *
  * The request form (/submit, its files, and POST /api/tickets) stays public.
@@ -25,9 +26,12 @@ if (!password) {
   process.exit(1);
 }
 
-// A real deployment starts empty; the seed tickets in data/seed.json are only for development.
+// A real deployment starts empty. Set SEED_DATA=true to fill an empty list with the sample tickets from
+// data/seed.json instead; it never touches a list that already has tickets.
 const dataFile = path.resolve(root, process.env.TICKETS_FILE ?? "data/tickets.json");
-if (!fs.existsSync(dataFile)) {
+const seed = process.env.SEED_DATA === "true";
+if (seed && fs.existsSync(dataFile) && JSON.parse(fs.readFileSync(dataFile, "utf8")).length === 0) fs.rmSync(dataFile);
+if (!seed && !fs.existsSync(dataFile)) {
   fs.mkdirSync(path.dirname(dataFile), { recursive: true });
   fs.writeFileSync(dataFile, "[]");
 }

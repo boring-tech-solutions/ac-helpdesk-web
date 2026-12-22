@@ -8,6 +8,7 @@ services:
     environment:
       DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:?set DASHBOARD_PASSWORD in .env}
       DASHBOARD_USER: ${DASHBOARD_USER:-admin}
+      SEED_DATA: ${SEED_DATA:-false}
     volumes:
       - tickets:/data
 volumes:
