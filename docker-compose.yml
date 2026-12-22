@@ -1,24 +1,14 @@
-# Runs the helpdesk plus Caddy, which gets and renews the HTTPS certificate for the domain.
-# Needs a .env file next to this one (see .env.example).
+# Runs the helpdesk on 127.0.0.1:3010 only. Your existing web server (nginx, Caddy, ...) proxies
+# the subdomain to it and handles HTTPS. Needs a .env file next to this one (see .env.example).
 services:
   app:
     build: .
     restart: unless-stopped
+    ports: ["127.0.0.1:3010:3000"]
     environment:
       DASHBOARD_PASSWORD: ${DASHBOARD_PASSWORD:?set DASHBOARD_PASSWORD in .env}
       DASHBOARD_USER: ${DASHBOARD_USER:-admin}
     volumes:
       - tickets:/data
-  caddy:
-    image: caddy:2
-    restart: unless-stopped
-    ports: ["80:80", "443:443"]
-    environment:
-      DOMAIN: ${DOMAIN:-portf.tech}
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-    depends_on: [app]
 volumes:
   tickets:
-  caddy_data:

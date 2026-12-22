@@ -78,15 +78,33 @@ design, not to collect real requests on the open internet.
 The Africa Centre logo is `public/logo.png`, shown in the header and on the request form.
 Replace that file to change it; if it's missing, the name is shown as text instead.
 
-## Deploying (DigitalOcean Droplet)
+## Deploying (a DigitalOcean Droplet that already hosts another site)
 
-The app is one Node server (`server/index.ts`) that serves the built site and `/api/tickets`, storing tickets in a JSON file on a Docker volume. The dashboard needs the password; the request form at `/submit` stays public.
+The app is one Node server (`server/index.ts`) that serves the built site and `/api/tickets`, storing tickets in a JSON file on a Docker volume. The dashboard needs the password; the request form at `/submit` stays public. It runs on `127.0.0.1:3010`, and your existing web server proxies a subdomain to it.
 
-1. Create a Droplet (Ubuntu, Docker image from the Marketplace, smallest size is enough).
-2. Point `portf.tech` at it: an **A record** for `@` to the Droplet's IP (add `www` too if you want it).
-3. On the Droplet: `git clone https://github.com/marwasabon/ac-helpdesk-web && cd ac-helpdesk-web`
-4. `cp .env.example .env`, then edit `.env` and set a long random `DASHBOARD_PASSWORD`.
-5. `docker compose up -d --build`. Caddy fetches the HTTPS certificate on its own once DNS resolves.
+1. DNS: add an **A record** for `helpdesk` (so `helpdesk.portf.tech`) pointing at the Droplet's IP.
+2. On the Droplet: `git clone https://github.com/marwasabon/ac-helpdesk-web && cd ac-helpdesk-web`
+3. `cp .env.example .env`, then set a long random `DASHBOARD_PASSWORD`.
+4. `docker compose up -d --build`
+5. Tell your web server about the subdomain.
+
+   **Caddy** (add to its Caddyfile, then `caddy reload`; HTTPS is automatic):
+   ```
+   helpdesk.portf.tech {
+       reverse_proxy 127.0.0.1:3010
+   }
+   ```
+   **nginx** (new file in `/etc/nginx/sites-available/helpdesk`, symlink into `sites-enabled`, then `nginx -t && systemctl reload nginx && certbot --nginx -d helpdesk.portf.tech`):
+   ```
+   server {
+       server_name helpdesk.portf.tech;
+       location / {
+           proxy_pass http://127.0.0.1:3010;
+           proxy_set_header Host $host;
+           proxy_set_header X-Forwarded-Proto $scheme;
+       }
+   }
+   ```
 
 Update later with `git pull && docker compose up -d --build`. Tickets live in the `tickets` volume and survive rebuilds. Back them up with `docker compose cp app:/data/tickets.json .`.
 
