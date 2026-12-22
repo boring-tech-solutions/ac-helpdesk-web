@@ -9,7 +9,8 @@ import { ticketsHandler } from "./ticketsFile.ts";
  *
  * Environment:
  *   PORT                 port to listen on (default 3000)
- *   DASHBOARD_PASSWORD   required. Protects the dashboard and reading/changing tickets.
+ *   DASHBOARD_PASSWORD   required unless DASHBOARD_LOGIN=off. Protects the dashboard and reading/changing tickets.
+ *   DASHBOARD_LOGIN      "off" removes the login entirely (default: on)
  *   DASHBOARD_USER       sign-in name for the dashboard (default "admin")
  *   SEED_DATA            "true" fills an empty ticket list with sample tickets (default: start empty)
  *   TICKETS_FILE         where tickets are stored (default data/tickets.json); keep it on a persistent disk
@@ -21,8 +22,12 @@ const dist = path.join(root, "dist");
 const port = Number(process.env.PORT ?? 3000);
 const user = process.env.DASHBOARD_USER ?? "admin";
 const password = process.env.DASHBOARD_PASSWORD;
-if (!password) {
-  console.error("DASHBOARD_PASSWORD is not set. Refusing to start with an unprotected dashboard.");
+// DASHBOARD_LOGIN=off opens the dashboard to anyone with the address. It has to be asked for explicitly.
+const loginOff = process.env.DASHBOARD_LOGIN === "off";
+if (loginOff) {
+  console.warn("DASHBOARD_LOGIN=off: the dashboard and every ticket are open to anyone with the address.");
+} else if (!password) {
+  console.error("DASHBOARD_PASSWORD is not set. Set it, or set DASHBOARD_LOGIN=off to run without a login.");
   process.exit(1);
 }
 
@@ -72,7 +77,7 @@ http.createServer((req, res) => {
   // Public: the request form, the built files it needs (not the HTML pages), and creating a ticket.
   const isAsset = file !== null && !file.endsWith(".html");
   const isPublic = pathname === "/submit" || isAsset || (isApi && pathname === "/api/tickets" && req.method === "POST");
-  if (!isPublic && !signedIn(req)) {
+  if (!loginOff && !isPublic && !signedIn(req)) {
     res.statusCode = 401;
     res.setHeader("WWW-Authenticate", 'Basic realm="Africa Centre helpdesk", charset="UTF-8"');
     res.end("Sign in required");
